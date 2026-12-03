@@ -262,14 +262,8 @@ class WindowsStrategy(PlatformStrategy):
         return ["whisper.dll", "ggml*.dll"]
 
     def openmp_sonames(self, llama_cpu_dir: Path) -> list[str]:
-        # Both llama windows CPU slices are clang-built and their ggml-base.dll
-        # imports the LLVM OpenMP DLL shipped next to it, on x64 as well as
-        # arm64. The dependency is really per paired bundle: the GPU slices
-        # (rocm, vulkan, cuda) neither ship nor import libomp, and one slim
-        # artifact serves every backend, so a name here can be legitimately
-        # absent from a given pairing and the installer decides per pairing
-        # (unslothai/unsloth#8379). validate_bundle.py pairs against the CPU
-        # bundle, which is the pairing this list describes.
+        # Only the CPU slices import libomp; the GPU slices neither ship nor import
+        # it, so the installer decides per pairing (unslothai/unsloth#8379).
         from validate_bundle import _pe_imported_dlls
         base = llama_cpu_dir / "ggml-base.dll"
         if not base.is_file():
@@ -589,8 +583,6 @@ def do_package(args: argparse.Namespace) -> int:
         # (comma/space-separated). The macOS slim jobs use it per arch.
         "ggml_sonames": [s for s in re.split(r"[ ,;]+", args.ggml_sonames
                                              or env("GGML_SONAMES") or "") if s],
-        # The unpacked cpu bundle of the paired llama release (linux / windows
-        # slim jobs): the OpenMP part of requires_ggml_sonames is read from it.
         "llama_cpu_dir": args.llama_cpu_dir or env("LLAMA_CPU_DIR") or "",
     }
     missing = [k for k in ("bin_dir", "src_dir", "out_dir", "tag", "upstream_tag",

@@ -150,8 +150,7 @@ jobs:
           cmake --build build --config Release --target whisper-server -j "$(nproc)"
           strip build/bin/whisper-server build/bin/libwhisper.so.* || true
 
-      # Packaging reads the OpenMP runtime name out of this bundle's ggml-base
-      # (requires_ggml_sonames), and validation wires the bundle against it.
+      # Packaging reads the OpenMP name from its ggml-base; validation wires against it.
       - name: Fetch the paired llama cpu bundle
         run: |
           set -eux
@@ -353,8 +352,6 @@ jobs:
           azure-account: ${{ secrets.AZURE_TRUSTED_SIGNING_ACCOUNT_NAME }}
           azure-certificate-profile: ${{ secrets.AZURE_CERTIFICATE_PROFILE_NAME }}
 
-      # Packaging reads the OpenMP runtime name out of this bundle's ggml-base
-      # (requires_ggml_sonames), and validation wires the bundle against it.
       - name: Fetch the paired llama cpu bundle
         shell: bash
         run: |

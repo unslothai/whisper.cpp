@@ -158,14 +158,10 @@ jobs:
               | jq -r '.ggml_tree // empty' 2>/dev/null || true
           }
 
-          # The other half of the pairing. A slim bundle loads the libraries named in
-          # its requires_ggml_sonames from the llama install, and the installer skips a
-          # bundle when one of them is not there. llama can rename a runtime library
-          # without touching ggml (libomp140.<arch>.dll became libomp.dll), so the tree
-          # comparison alone would call such a release paired forever. Prints one line
-          # per library that the published manifest ($2) names and the llama release
-          # ($1) does not ship. An asset that cannot be read is not evidence of a
-          # mismatch and prints nothing.
+          # llama can rename a runtime library without touching ggml (libomp140.<arch>.dll
+          # became libomp.dll), and the installer skips a bundle whose requires_ggml_sonames
+          # names a missing file. Prints each name the published manifest ($2) lists and
+          # llama release $1 does not ship; an unreadable asset prints nothing.
           llama_missing_sonames() {
             python3 - "$1" "$2" <<'PY'
           import io, json, subprocess, sys, tarfile, zipfile
