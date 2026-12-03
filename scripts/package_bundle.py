@@ -114,6 +114,11 @@ def sha256_file(path: Path) -> str:
     return h.hexdigest()
 
 
+def expand_sonames(names, ggml_major: str) -> tuple[str, ...]:
+    """Fill the {M} soname-major placeholder; names without it (Windows DLLs, libomp) pass through."""
+    return tuple(n.replace("{M}", ggml_major) for n in names)
+
+
 # --------------------------------------------------------------------------- #
 # Platform strategies
 # --------------------------------------------------------------------------- #
@@ -130,7 +135,8 @@ class PlatformStrategy:
     # GGML_SONAMES env / --ggml-sonames flag overrides the default list (used
     # on macOS, where the contract differs per arch: x64 has no metal dylib).
     whisper_lib_patterns = ("libwhisper.so*",)
-    ggml_sonames = ("libggml.so.0", "libggml-base.so.0")
+    # {M} is the ggml soname major, taken from GGML_VERSION (ggml 1.x ships libggml.so.1).
+    ggml_sonames = ("libggml.so.{M}", "libggml-base.so.{M}")
     # The OpenMP runtime is part of the same contract wherever llama's slice is
     # clang-built: its ggml-base links against the LLVM runtime and ships it
     # INSIDE the bundle (never a system library), so the installer has to wire
@@ -204,9 +210,9 @@ class MacOSStrategy(PlatformStrategy):
     # Direct references only (what whisper-server/libwhisper link). The slim
     # macOS jobs pass GGML_SONAMES with the full per-arch closure instead: the
     # paired llama macos bundles carry statically-registered backend dylibs
-    # (cpu/blas/metal/rpc) that llama's libggml.0.dylib itself loads via
+    # (cpu/blas/metal/rpc) that llama's libggml.{M}.dylib itself loads via
     # @rpath, so dyld needs those names in the bin dir too.
-    ggml_sonames = ("libggml.0.dylib", "libggml-base.0.dylib")
+    ggml_sonames = ("libggml.{M}.dylib", "libggml-base.{M}.dylib")
 
     def local_needed(self, path: Path, bin_dir: Path) -> list[str]:
         out = _run(["otool", "-L", str(path)])
@@ -601,15 +607,20 @@ def do_package(args: argparse.Namespace) -> int:
     strategy = STRATEGIES.get(cfg["os"])
     if strategy is None:
         sys.exit(f"ERROR: unknown OS '{cfg['os']}' (have {sorted(STRATEGIES)})")
-    if cfg["slim"] and not cfg["ggml_sonames"]:
-        if not cfg["llama_cpu_dir"]:
-            sys.exit("ERROR: SLIM mode needs GGML_SONAMES, or LLAMA_CPU_DIR (--llama-cpu-dir) "
-                     "pointing at the unpacked cpu bundle of the paired llama release")
-        llama_cpu_dir = Path(cfg["llama_cpu_dir"])
-        if not llama_cpu_dir.is_dir():
-            sys.exit(f"ERROR: LLAMA_CPU_DIR is not a directory: {llama_cpu_dir}")
-        cfg["ggml_sonames"] = list(strategy.ggml_sonames) + strategy.openmp_sonames(llama_cpu_dir)
-        print(f"requires_ggml_sonames from {llama_cpu_dir}: {', '.join(cfg['ggml_sonames'])}")
+    if cfg["slim"]:
+        if not cfg["ggml_sonames"]:
+            if not cfg["llama_cpu_dir"]:
+                sys.exit("ERROR: SLIM mode needs GGML_SONAMES, or LLAMA_CPU_DIR (--llama-cpu-dir) "
+                         "pointing at the unpacked cpu bundle of the paired llama release")
+            llama_cpu_dir = Path(cfg["llama_cpu_dir"])
+            if not llama_cpu_dir.is_dir():
+                sys.exit(f"ERROR: LLAMA_CPU_DIR is not a directory: {llama_cpu_dir}")
+            cfg["ggml_sonames"] = (list(strategy.ggml_sonames)
+                                   + strategy.openmp_sonames(llama_cpu_dir))
+        # Fills {M} in the defaults and in a GGML_SONAMES override alike.
+        cfg["ggml_sonames"] = list(expand_sonames(cfg["ggml_sonames"],
+                                                  cfg["ggml_version"].split(".")[0]))
+        print(f"requires_ggml_sonames: {', '.join(cfg['ggml_sonames'])}")
 
     bin_dir = Path(cfg["bin_dir"])
     out_dir = Path(cfg["out_dir"])
