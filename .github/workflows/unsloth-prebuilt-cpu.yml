@@ -137,7 +137,7 @@ jobs:
           set -eux
           mkdir -p bundle model
           tar -xzf "dist/whisper-${{ inputs.tag }}-linux-${{ matrix.arch }}-cpu.tar.gz" -C bundle
-          curl -fsSL "$WHISPER_MODEL_URL" -o model/ggml-tiny.en.bin
+          curl -fsSL --retry 8 --retry-delay 10 --retry-all-errors "$WHISPER_MODEL_URL" -o model/ggml-tiny.en.bin
           python3 tooling/scripts/validate_bundle.py \
             --bundle bundle --model model/ggml-tiny.en.bin --audio src/samples/jfk.wav
 
@@ -308,7 +308,7 @@ jobs:
           set -eux
           mkdir -p bundle model
           (cd bundle && 7z x -y "../dist/whisper-${{ inputs.tag }}-windows-${{ matrix.arch }}-cpu.zip" >/dev/null)
-          curl -fsSL "$WHISPER_MODEL_URL" -o model/ggml-tiny.en.bin
+          curl -fsSL --retry 8 --retry-delay 10 --retry-all-errors "$WHISPER_MODEL_URL" -o model/ggml-tiny.en.bin
           python tooling/scripts/validate_bundle.py \
             --bundle bundle --model model/ggml-tiny.en.bin --audio src/samples/jfk.wav
 

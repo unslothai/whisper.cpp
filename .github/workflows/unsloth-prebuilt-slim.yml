@@ -91,7 +91,7 @@ jobs:
           # No fallback to cloning the tag: a release tag points at the fork's
           # master, not at the merged source the release was built from, so a
           # clone can carry a different ggml than the bundles being paired.
-          curl -fsSL --retry 3 -o llama-src.tar.gz \
+          curl -fsSL --retry 8 --retry-delay 10 --retry-all-errors -o llama-src.tar.gz \
             "https://github.com/unslothai/llama.cpp/releases/download/${LT}/llama.cpp-source-${LT}.tar.gz"
           tar -xzf llama-src.tar.gz -C llama_src --strip-components=1
           [ -f llama_src/ggml/CMakeLists.txt ] || { echo "llama source has no ggml/ tree" >&2; exit 1; }
@@ -156,7 +156,7 @@ jobs:
           set -eux
           mkdir -p llama_cpu
           LT='${{ inputs.llama_tag }}'
-          curl -fsSL --retry 3 -o llama-cpu.tar.gz \
+          curl -fsSL --retry 8 --retry-delay 10 --retry-all-errors -o llama-cpu.tar.gz \
             "https://github.com/unslothai/llama.cpp/releases/download/${LT}/app-${LT}-linux-${{ matrix.arch }}-cpu.tar.gz"
           tar -xzf llama-cpu.tar.gz -C llama_cpu
 
@@ -189,7 +189,7 @@ jobs:
           set -eux
           mkdir -p bundle model
           tar -xzf "dist/whisper-${{ inputs.tag }}-linux-${{ matrix.arch }}-slim.tar.gz" -C bundle
-          curl -fsSL "$WHISPER_MODEL_URL" -o model/ggml-tiny.en.bin
+          curl -fsSL --retry 8 --retry-delay 10 --retry-all-errors "$WHISPER_MODEL_URL" -o model/ggml-tiny.en.bin
           python3 tooling/scripts/validate_bundle.py \
             --bundle bundle --model model/ggml-tiny.en.bin --audio src/samples/jfk.wav \
             --ggml-dir llama_cpu
@@ -248,7 +248,7 @@ jobs:
           LT='${{ inputs.llama_tag }}'
           mkdir -p llama_src
           # The release's own source asset only; see the Linux job.
-          curl -fsSL --retry 3 -o llama-src.tar.gz \
+          curl -fsSL --retry 8 --retry-delay 10 --retry-all-errors -o llama-src.tar.gz \
             "https://github.com/unslothai/llama.cpp/releases/download/${LT}/llama.cpp-source-${LT}.tar.gz"
           tar -xzf llama-src.tar.gz -C llama_src --strip-components=1
           [ -f llama_src/ggml/CMakeLists.txt ] || { echo "llama source has no ggml/ tree" >&2; exit 1; }
@@ -358,7 +358,7 @@ jobs:
           set -eux
           mkdir -p llama_cpu
           LT='${{ inputs.llama_tag }}'
-          curl -fsSL --retry 3 -o llama-cpu.zip \
+          curl -fsSL --retry 8 --retry-delay 10 --retry-all-errors -o llama-cpu.zip \
             "https://github.com/unslothai/llama.cpp/releases/download/${LT}/app-${LT}-windows-${{ matrix.arch }}-cpu.zip"
           # python -m zipfile instead of 7z: present on both x64 and arm runners.
           python -m zipfile -e llama-cpu.zip llama_cpu
@@ -411,7 +411,7 @@ jobs:
           mkdir -p bundle model
           # python -m zipfile instead of 7z: present on both x64 and arm runners.
           python -m zipfile -e "dist/whisper-${{ inputs.tag }}-windows-${{ matrix.arch }}-slim.zip" bundle
-          curl -fsSL "$WHISPER_MODEL_URL" -o model/ggml-tiny.en.bin
+          curl -fsSL --retry 8 --retry-delay 10 --retry-all-errors "$WHISPER_MODEL_URL" -o model/ggml-tiny.en.bin
           python tooling/scripts/validate_bundle.py \
             --bundle bundle --model model/ggml-tiny.en.bin --audio src/samples/jfk.wav \
             --ggml-dir llama_cpu
@@ -475,7 +475,7 @@ jobs:
           LT='${{ inputs.llama_tag }}'
           mkdir -p llama_src
           # The release's own source asset only; see the Linux job.
-          curl -fsSL --retry 3 -o llama-src.tar.gz \
+          curl -fsSL --retry 8 --retry-delay 10 --retry-all-errors -o llama-src.tar.gz \
             "https://github.com/unslothai/llama.cpp/releases/download/${LT}/llama.cpp-source-${LT}.tar.gz"
           tar -xzf llama-src.tar.gz -C llama_src --strip-components=1
           [ -f llama_src/ggml/CMakeLists.txt ] || { echo "llama source has no ggml/ tree" >&2; exit 1; }
@@ -580,10 +580,10 @@ jobs:
           mkdir -p bundle model llama_bin
           tar -xzf "dist/whisper-${{ inputs.tag }}-macos-${{ matrix.arch }}-slim.tar.gz" -C bundle
           LT='${{ inputs.llama_tag }}'
-          curl -fsSL --retry 3 -o llama-macos.tar.gz \
+          curl -fsSL --retry 8 --retry-delay 10 --retry-all-errors -o llama-macos.tar.gz \
             "https://github.com/unslothai/llama.cpp/releases/download/${LT}/llama-${LT}-bin-macos-${{ matrix.arch }}.tar.gz"
           tar -xzf llama-macos.tar.gz -C llama_bin --strip-components=1
-          curl -fsSL "$WHISPER_MODEL_URL" -o model/ggml-tiny.en.bin
+          curl -fsSL --retry 8 --retry-delay 10 --retry-all-errors "$WHISPER_MODEL_URL" -o model/ggml-tiny.en.bin
           python3 tooling/scripts/validate_bundle.py \
             --bundle bundle --model model/ggml-tiny.en.bin --audio src/samples/jfk.wav \
             --ggml-dir llama_bin
