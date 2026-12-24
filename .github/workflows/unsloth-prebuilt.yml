@@ -268,10 +268,12 @@ jobs:
           # library at runtime). A blank llama_tag -- including every scheduled
           # run -- resolves to the newest PUBLISHED llama release, same style
           # as the upstream-tag resolution above.
+          # Pre-releases count: llama.cpp publishes as one and offers it to users only
+          # once the bundles built here pair with it.
           LT='${{ github.event.inputs.llama_tag }}'
           if [ -z "$LT" ]; then
             LT="$(gh api 'repos/unslothai/llama.cpp/releases?per_page=30' \
-              --jq '[.[] | select(.draft==false and .prerelease==false)] | max_by(.published_at|fromdateiso8601) | .tag_name')"
+              --jq '[.[] | select(.draft==false)] | max_by(.published_at|fromdateiso8601) | .tag_name')"
             if [ -z "$LT" ] || [ "$LT" = "null" ]; then
               echo "refusing: no published unslothai/llama.cpp release found for slim pairing" >&2
               exit 1
