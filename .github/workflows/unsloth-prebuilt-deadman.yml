@@ -45,7 +45,7 @@ jobs:
         run: |
           set -uo pipefail
           LATEST="$(gh api "repos/${GITHUB_REPOSITORY}/releases?per_page=30" \
-            --jq '[.[] | select(.draft==false and .prerelease==false)]
+            --jq '[.[] | select(.draft==false)]
                   | max_by(.published_at|fromdateiso8601)
                   | "\(.tag_name)\t\(.published_at)"' 2>/dev/null || true)"
 

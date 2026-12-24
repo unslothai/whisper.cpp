@@ -592,13 +592,22 @@ jobs:
           if [ "$(gh release view "$TAG" --repo "$REPO" --json isDraft --jq .isDraft 2>/dev/null || true)" = "true" ]; then
             gh release delete "$TAG" --repo "$REPO" --yes
           fi
+          # While its llama.cpp release is a pre-release, this one is too: as the latest
+          # release it would not fit the llama.cpp users still get. Both marks come off together.
+          PRE=''
+          for attempt in 1 2 3 4; do
+            PRE="$(gh release view "$LT" --repo unslothai/llama.cpp --json isPrerelease --jq .isPrerelease || true)"
+            [ -z "$PRE" ] || break
+            sleep $(( attempt * 10 ))
+          done
+          case "$PRE" in true|false) ;; *) echo "could not tell whether llama.cpp ${LT} is a pre-release; not publishing" >&2; exit 1 ;; esac
           # Exclude the per-asset entry sidecars (already removed) and upload the
           # bundles, source tarballs, manifest and sha256 index.
-          gh release create "$TAG" --repo "$REPO" --draft \
+          gh release create "$TAG" --repo "$REPO" --draft --prerelease="$PRE" \
             --title "whisper.cpp prebuilt $TAG" \
             --notes "$NOTES" \
             dist/*
-          gh release edit "$TAG" --repo "$REPO" --draft=false
+          gh release edit "$TAG" --repo "$REPO" --draft=false --prerelease="$PRE"
           echo "published=true" >> "$GITHUB_OUTPUT"
 
   # Ported from unslothai/llama.cpp's unsloth-prebuilt.yml `reclaim` job, which
