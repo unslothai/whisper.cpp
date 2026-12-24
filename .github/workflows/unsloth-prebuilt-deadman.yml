@@ -67,8 +67,9 @@ jobs:
                      "${RUNNER_TEMP}/w.json" 2>/dev/null || true; }
           PAIRED="$(slim requires_llama_tag)"; PAIRED="${PAIRED:-unreadable}"
           OUR_TREE="$(slim requires_ggml_tree)"
+          # A pre-release counts too: llama.cpp holds one back until whisper pairs with it.
           LLAMA="$(gh api 'repos/unslothai/llama.cpp/releases?per_page=30' \
-            --jq '[.[] | select(.draft==false and .prerelease==false)]
+            --jq '[.[] | select(.draft==false)]
                   | max_by(.published_at|fromdateiso8601) | "\(.tag_name)\t\(.published_at)"' 2>/dev/null || true)"
           LLAMA_NOW="${LLAMA%%$'\t'*}"; LLAMA_PUB="${LLAMA##*$'\t'}"
           LLAMA_TREE="$(gh release download "${LLAMA_NOW}" --repo unslothai/llama.cpp \
